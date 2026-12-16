@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Puzzle</title>
+<meta name="claude:search" content="Puzzle is a brain puzzle game by Ahmed Barznji with 40 levels, like Lights Out. Tap a light to flip it and its neighbours and turn every light on. Earn stars and coins, use hints, unlock new levels on a colourful level map. Progress is saved.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg,radial-gradient(circle at 50% 0,#4c1d95,#1e1b4b 60%,#0f0a2e)) fixed;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+.wrap{width:100%;max-width:440px;padding:14px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:26px;margin:0}
+.pill{background:rgba(255,255,255,.14);border:0;color:#fff;padding:9px 15px;border-radius:99px;font-weight:700;font-size:15px}
+.sub{text-align:center;opacity:.8;font-size:13px}
+#map{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.lv{aspect-ratio:1;border:0;border-radius:18px;background:linear-gradient(145deg,#a855f7,#ec4899);color:#fff;font-weight:900;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(236,72,153,.35)}
+.lv small{font-size:11px;letter-spacing:1px;height:14px}
+.lv.lock{background:rgba(255,255,255,.1);box-shadow:none;opacity:.55}
+.lv.now{animation:pl 1.2s infinite}
+@keyframes pl{50%{transform:scale(1.07)}}
+#game{display:none;flex-direction:column;gap:14px;align-items:center}
+#grid{display:grid;gap:8px;padding:12px;background:rgba(0,0,0,.3);border-radius:22px}
+.c{width:var(--s);height:var(--s);border:0;border-radius:16px;background:#2a2459;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35);transition:all .2s}
+.c.on{background:radial-gradient(circle at 35% 30%,var(--o1,#fff7ae),var(--o2,#facc15) 55%,var(--o3,#f59e0b));box-shadow:0 0 22px var(--gl,#facc15aa),inset 0 -4px 0 rgba(0,0,0,.2)}
+.c.h{outline:4px solid #22d3ee;animation:pl .7s infinite}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{border:0;border-radius:14px;padding:12px 14px;font-weight:800;font-size:15px;background:rgba(255,255,255,.16);color:#fff}
+.btn.y{background:#facc15;color:#422006}
+.btn:disabled{opacity:.4}
+.info{display:flex;gap:18px;font-weight:700;font-size:17px}
+#win{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:5}
+#win.on{display:flex}
+.box{background:#312e81;border-radius:26px;padding:26px;text-align:center;width:82%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+.st{font-size:44px;letter-spacing:6px}
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+#splash{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 0,#6d28d9,#1e1b4b 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .6s}
+#splash.off{opacity:0;pointer-events:none}
+#splash h1{font-size:54px;margin:0}
+#splash p{font-size:24px;font-weight:700;margin:0;color:#facc15}
+.lg svg{width:var(--ls,44px);height:var(--ls,44px)}.lg{display:inline-flex}
+#gate{position:fixed;inset:0;z-index:15;background:#0f0a2e;display:flex;align-items:center;justify-content:center}
+#shop{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center}
+#shop.on{display:flex}
+#shop .box{width:100%;max-width:440px;border-radius:24px 24px 0 0;max-height:85vh;overflow-y:auto;text-align:left}
+.item{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.1);border-radius:14px;padding:11px;gap:8px}
+.item small{display:block;opacity:.7}
+</style></head>
+<body><div id="splash"><span class="lg" style="--ls:120px"></span><h1>Puzzle</h1><p>Ahmed Barznji</p></div><div id="toast"></div>
+<div id="gate"><div class="box" style="align-items:center"><span class="lg" style="--ls:90px"></span><h2 style="margin:0">Sign in to play</h2><p id="gmsg" style="margin:0;opacity:.85;text-align:center">Create your free account in one tap.</p><button class="btn y" id="gbtn" style="display:none">Continue with Google</button></div></div>
+<div id="shop"><div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:22px">🛒 Shop</b><button class="pill" id="sclose">Close</button></div><div id="items" style="display:flex;flex-direction:column;gap:8px"></div></div></div>
+<div class="wrap">
+<div id="home"><header><h1>💡 Puzzle</h1><span class="pill" id="coins"></span></header>
+<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><span class="lg"></span><b>By Ahmed Barznji</b></div><div style="text-align:center;margin-bottom:8px"><button class="pill" id="shopBtn">🛒 Shop</button> <button class="pill" id="so">Sign out</button></div><p class="sub">Turn ON all the lights! Tap a light: it flips itself and its neighbours.</p>
+<div id="map"></div><p class="sub" id="save" style="margin-top:14px"></p></div>
+<div id="game">
+<header style="width:100%"><button class="pill" id="back">← Levels</button><span class="pill" id="coins2"></span></header>
+<h2 id="title" style="margin:0"></h2>
+<div class="info"><span id="mv"></span><span id="par"></span></div>
+<div id="grid"></div>
+<div class="bar"><button class="btn" id="undo">↩ Undo</button><button class="btn" id="reset">🔄 Restart</button><button class="btn y" id="hint">💡 Hint 🪙10</button><button class="btn y" id="skip">⏭ Skip 🪙40</button></div>
+</div></div>
+<div id="win"><div class="box"><div class="st" id="stars"></div><h2 style="margin:0">Level done! 🎉</h2><div id="reward"></div><button class="btn y" id="next">Next level ▶</button><button class="btn" id="home2">Level map</button></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+var TOTAL=40,S={coins:20,unlocked:1,stars:{},owned:[],lt:"yellow",bg:"purple",hints:0};
+
+
+var dbDoc=null,L,n,g,sol,hist,moves,par,done;
+var $=function(i){return document.getElementById(i)};
+function save(){if(dbDoc){try{dbDoc.set(JSON.parse(JSON.stringify(S))).catch(function(){})}catch(e){}}}
+function toast(m){var t=$("toast");t.textContent=m;t.className="on";clearTimeout(toast.h);toast.h=setTimeout(function(){t.className=""},1800)}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function size(l){return l<=8?3:l<=20?4:5}
+function flip(G,i){var x=i%n,y=Math.floor(i/n);[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var a=x+d[0],b=y+d[1];if(a>=0&&a<n&&b>=0&&b<n)G[b*n+a]=!G[b*n+a]})}
+function build(l){n=size(l);var r=rng(l*7919),k=Math.min(2+Math.floor((l-1)/3),n*n-3,11),tries=0;
+do{g=[];for(var i=0;i<n*n;i++)g.push(true);var cells=[];for(i=0;i<n*n;i++)cells.push(i);
+for(i=cells.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=cells[i];cells[i]=cells[j];cells[j]=t}
+sol=cells.slice(0,k);sol.forEach(function(c){flip(g,c)});tries++}while(g.every(Boolean)&&tries<20);
+par=sol.length;hist=[];moves=0;done=false}
+function showMap(){$("game").style.display="none";$("home").style.display="block";$("coins").textContent=cn();
+var m=$("map");m.innerHTML="";
+for(var i=1;i<=TOTAL;i++)(function(i){var b=document.createElement("button"),lock=i>S.unlocked,st=S.stars[i]||0;
+b.className="lv"+(lock?" lock":"")+(i==S.unlocked?" now":"");
+var s=document.createElement("span");s.textContent=lock?"🔒":i;var sm=document.createElement("small");sm.textContent=lock?"":"★".repeat(st)+"☆".repeat(3-st);
+b.appendChild(s);b.appendChild(sm);b.onclick=function(){if(lock)toast("Finish level "+(i-1)+" first");else start(i)};m.appendChild(b)})(i)}
+function start(l){L=l;build(l);$("home").style.display="none";$("game").style.display="flex";$("win").className="";draw()}
+function draw(h){$("coins2").textContent=cn();$("title").textContent="Level "+L;$("mv").textContent="Moves: "+moves;$("par").textContent="Best: "+par;
+var G=$("grid");G.innerHTML="";var sz=n==3?92:n==4?74:60;G.style.gridTemplateColumns="repeat("+n+",auto)";G.style.setProperty("--s",sz+"px");
+g.forEach(function(v,i){var b=document.createElement("button");b.className="c"+(v?" on":"")+(h===i?" h":"");b.onclick=function(){tap(i)};G.appendChild(b)})}
+function tap(i){if(done)return;flip(g,i);hist.push(i);moves++;var p=sol.indexOf(i);if(p>-1)sol.splice(p,1);else sol.push(i);draw();
+if(g.every(Boolean)){done=true;var st=moves<=par?3:moves<=par+3?2:1;if(st>(S.stars[L]||0))S.stars[L]=st;
+var rw=5*st;S.coins+=rw;if(L<TOTAL&&S.unlocked<=L)S.unlocked=L+1;save();
+$("stars").textContent="★".repeat(st)+"☆".repeat(3-st);$("reward").textContent="+"+rw+" coins 🪙  ("+moves+" moves)";$("next").style.display=L<TOTAL?"":"none";
+setTimeout(function(){$("win").className="on"},450)}}
+$("undo").onclick=function(){if(done||!hist.length)return;var i=hist.pop();flip(g,i);moves--;var p=sol.indexOf(i);if(p>-1)sol.splice(p,1);else sol.push(i);draw()};
+$("reset").onclick=function(){build(L);draw()};
+$("hint").onclick=function(){if(done)return;if(!sol.length)return;if(S.hints>0)S.hints--;else if(S.coins<10)return toast("Not enough coins. Win levels to get more!");else S.coins-=10;save();draw(sol[0])};
+$("skip").onclick=function(){if(S.coins<40)return toast("You need 40 coins to skip");if(L>=TOTAL)return toast("This is the last level");S.coins-=40;if(S.unlocked<=L)S.unlocked=L+1;if(!S.stars[L])S.stars[L]=1;save();start(L+1)};
+var LT={yellow:["#fff7ae","#facc15","#f59e0b","#facc15aa"],cyan:["#cffafe","#22d3ee","#0891b2","#22d3eeaa"],pink:["#fce7f3","#f472b6","#be185d","#f472b6aa"],green:["#dcfce7","#4ade80","#15803d","#4ade80aa"]},BG={purple:"radial-gradient(circle at 50% 0,#4c1d95,#1e1b4b 60%,#0f0a2e)",sunset:"linear-gradient(160deg,#7c2d12,#be123c 60%,#4c0519)",ocean:"linear-gradient(160deg,#0c4a6e,#0e7490 60%,#083344)"};
+var LOGO='<svg viewBox="0 0 100 100"><defs><linearGradient id="lgd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#facc15"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#1e1b4b" stroke="url(#lgd)" stroke-width="6"/><path d="M30 30l8 8 12-14 12 14 8-8-4 14H34z" fill="url(#lgd)"/><text x="50" y="76" font-size="34" font-weight="900" text-anchor="middle" fill="url(#lgd)" font-family="Georgia,serif">AB</text></svg>';
+document.querySelectorAll(".lg").forEach(function(e){e.innerHTML=LOGO});
+function cn(){return "🪙 "+S.coins+(S.owned.indexOf("crown")>-1?" 👑":"")}
+function applyLook(){var r=document.documentElement.style,c=LT[S.lt]||LT.yellow;r.setProperty("--o1",c[0]);r.setProperty("--o2",c[1]);r.setProperty("--o3",c[2]);r.setProperty("--gl",c[3]);r.setProperty("--bg",BG[S.bg]||BG.purple)}
+var SHOP=[{id:"hints",n:"💡 5 Hints",d:"Use them any time",p:40},{id:"yellow",k:"lt",n:"💛 Yellow lights",d:"Default",p:0},{id:"cyan",k:"lt",n:"🩵 Blue lights",d:"New light colour",p:60},{id:"pink",k:"lt",n:"🩷 Pink lights",d:"New light colour",p:60},{id:"green",k:"lt",n:"💚 Green lights",d:"New light colour",p:60},{id:"purple",k:"bg",n:"💜 Purple background",d:"Default",p:0},{id:"sunset",k:"bg",n:"🌅 Sunset background",d:"New look",p:80},{id:"ocean",k:"bg",n:"🌊 Ocean background",d:"New look",p:80},{id:"crown",n:"👑 Gold crown",d:"Shows next to your coins",p:150}];
+function shop(){var w=$("items");w.innerHTML="";var h=document.createElement("div");h.className="item";h.innerHTML="<b>Your coins</b><b>"+cn()+"</b>";w.appendChild(h);
+SHOP.forEach(function(it){var own=it.p==0||S.owned.indexOf(it.id)>-1,eq=it.k&&S[it.k]==it.id,d=document.createElement("div");d.className="item";
+var a=document.createElement("div"),b=document.createElement("b"),s=document.createElement("small");b.textContent=it.n;s.textContent=it.id=="hints"?it.d+" (you have "+S.hints+")":it.d;a.appendChild(b);a.appendChild(s);
+var x=document.createElement("button");x.className="btn y";x.textContent=it.k?(eq?"Using":own?"Use":"🪙 "+it.p):(it.id=="crown"&&own?"Owned":"🪙 "+it.p);
+x.disabled=eq||(it.id=="crown"&&own)||(!own&&S.coins<it.p);x.onclick=function(){buy(it,own)};d.appendChild(a);d.appendChild(x);w.appendChild(d)})}
+function buy(it,own){if(!own){if(S.coins<it.p)return;S.coins-=it.p;if(it.id=="hints")S.hints+=5;else S.owned.push(it.id)}
+if(it.k)S[it.k]=it.id;save();applyLook();$("coins").textContent=cn();shop()}
+$("shopBtn").onclick=function(){shop();$("shop").className="on"};$("sclose").onclick=function(){$("shop").className=""};
+function gateFail(){$("save").textContent="Progress is saved on this phone."}
+$("back").onclick=showMap;$("home2").onclick=showMap;$("next").onclick=function(){start(L+1)};
+
+setTimeout(function(){$("splash").className="off"},2200);
+showMap();
+var CFG={apiKey:"AIzaSyAdq7gyW0VkrARuUVLX1K1xCiK3zwsvAMg",authDomain:"puzzle-6aa7b.firebaseapp.com",projectId:"puzzle-6aa7b",appId:"1:96630973321:web:46b678fb363771a7bbf758"};
+var DEFS=JSON.parse(JSON.stringify(S));
+(function(){
+if(CFG.apiKey==="PASTE_HERE"){$("gmsg").textContent="Setup needed: paste your Firebase config in index.html (see README).";return}
+firebase.initializeApp(CFG);var auth=firebase.auth(),fdb=firebase.firestore();
+$("gbtn").style.display="inline-block";
+$("gbtn").onclick=function(){var p=new firebase.auth.GoogleAuthProvider();
+auth.signInWithPopup(p).catch(function(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")auth.signInWithRedirect(p);else if(e.code!=="auth/popup-closed-by-user")$("gmsg").textContent=e.message})};
+$("so").onclick=function(){auth.signOut()};
+auth.onAuthStateChanged(function(u){
+if(!u){dbDoc=null;S=JSON.parse(JSON.stringify(DEFS));$("game").style.display="none";$("gate").style.display="flex";return}
+var ref=fdb.collection("users").doc(u.uid);
+ref.get().then(function(sn){S=Object.assign(JSON.parse(JSON.stringify(DEFS)),sn.exists?sn.data():{});dbDoc=ref;if(!sn.exists)save();
+applyLook();$("save").textContent="☁️ Signed in as "+(u.displayName||u.email);$("gate").style.display="none";showMap()
+}).catch(function(e){$("gmsg").textContent="Could not load your account: "+e.message})})})();
+</script></body></html>
